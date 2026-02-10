@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CIRCUIT PRO | 15分極限訓練機</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Barlow+Condensed:ital,wght@1,900&display=swap');
+        
+        :root {
+            /* 低飽和背景色系 */
+            --bg-a: #334155; 
+            --bg-b: #3d4a3e; 
+            --bg-c: #4a453d; 
+            --bg-d: #4a3d3d; 
+            --bg-rest: #1e293b;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #020617;
+            color: #f1f5f9;
+            user-select: none;
+            overflow: hidden;
+            transition: background-color 0.6s ease;
+        }
+
+        .font-condensed { font-family: 'Barlow Condensed', sans-serif; }
+
+        .app-container {
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            padding: 1rem 1.25rem;
+        }
+
+        .progress-ring {
+            transition: stroke-dashoffset 0.3s linear, stroke 0.5s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 2.25rem;
+        }
+
+        .neon-btn {
+            transition: all 0.3s ease;
+            text-shadow: 0 0 10px rgba(0,0,0,0.2);
+        }
+        .neon-btn:active { transform: scale(0.96); filter: brightness(1.2); }
+
+        .text-glow { text-shadow: 0 0 15px currentColor; }
+
+        @keyframes prep-pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.05); }
+        }
+        .prep-mode { animation: prep-pulse 0.8s infinite; color: #fbbf24; }
+    </style>
+</head>
+<body id="body-bg">
+
+    <div class="app-container">
+        <!-- 頂部欄：進度(左) 與 總計時器(右) -->
+        <header class="flex justify-between items-start mb-2">
+            <div class="flex flex-col">
+                <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-500">Progress</span>
+                <span id="round-display" class="font-condensed italic text-2xl text-slate-300">ROUND 1/5</span>
+            </div>
+            <div class="flex flex-col items-end">
+                <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-500">Total Time</span>
+                <span id="total-timer" class="font-mono text-2xl font-bold text-white text-glow">00:00</span>
+            </div>
+        </header>
+
+        <main class="flex-grow flex flex-col relative">
+            
+            <!-- 開始畫面 -->
+            <div id="start-screen" class="flex-grow flex flex-col items-center justify-center text-center">
+                <div class="mb-6">
+                    <h1 class="font-condensed text-7xl font-900 italic tracking-tighter uppercase leading-none text-[#adff2f]">Extreme</h1>
+                    <h1 class="font-condensed text-5xl font-900 italic tracking-tighter uppercase leading-none text-white">15 Minutes</h1>
+                </div>
+                <button onclick="toggleSound()" class="mb-10 flex items-center gap-2 bg-slate-800/50 px-4 py-2 rounded-full border border-white/10">
+                    <span id="sound-label" class="text-xs font-bold text-slate-400">音效：開啟</span>
+                    <svg id="sound-icon" class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 14.657a1 1 0 01-1.414-1.414 3 3 0 000-4.242 1 1 0 011.414-1.414 5 5 0 010 7.072zM17.485 17.485a1 1 0 01-1.414-1.414 7 7 0 000-9.9 1 1 0 011.414-1.414 9 9 0 010 12.728z"/></svg>
+                </button>
+                <button onclick="startWorkout()" class="w-full bg-[#adff2f] text-black py-6 rounded-3xl font-black text-2xl uppercase tracking-widest shadow-[0_0_30px_rgba(173,255,47,0.4)]">
+                    START
+                </button>
+            </div>
+
+            <!-- 訓練畫面 -->
+            <div id="training-screen" class="hidden flex-grow flex flex-col">
+                <!-- 動作卡片 -->
+                <div class="glass-card p-5 mb-4 mt-2">
+                    <div class="flex flex-col mb-2">
+                        <span id="step-id" class="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-500 mb-1">Analysis 01</span>
+                        <h2 id="ex-name" class="text-5xl font-black italic tracking-tighter text-glow mb-1">掌上壓</h2>
+                        <div class="flex items-end gap-2">
+                            <span id="ex-num" class="text-7xl font-black leading-none tabular-nums">20</span>
+                            <span id="ex-unit" class="text-lg font-bold text-slate-400 mb-1">下</span>
+                        </div>
+                    </div>
+                    <div id="step-list" class="space-y-1.5 border-t border-white/5 pt-3">
+                        <!-- 文字步驟 -->
+                    </div>
+                </div>
+
+                <!-- 中置控制按鈕 -->
+                <div class="mb-4">
+                    <button id="next-btn" onclick="nextStep()" class="neon-btn w-full py-6 rounded-[2rem] text-black font-black text-2xl uppercase tracking-widest flex items-center justify-center gap-3">
+                        <span id="btn-text">完成動作</span>
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                    </button>
+                </div>
+
+                <!-- 下方計時環 -->
+                <div class="flex-grow flex items-center justify-center mb-2">
+                    <div class="relative w-44 h-44 sm:w-52 sm:h-52">
+                        <svg viewBox="0 0 100 100" class="w-full h-full">
+                            <circle cx="50" cy="50" r="46" stroke="rgba(255,255,255,0.05)" stroke-width="5" fill="transparent" />
+                            <circle id="timer-ring" cx="50" cy="50" r="46" stroke="currentColor" stroke-width="6" fill="transparent" stroke-dasharray="289" stroke-dashoffset="0" stroke-linecap="round" class="progress-ring text-slate-600" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="step-timer" class="text-7xl font-mono font-black tracking-tighter leading-none tabular-nums">00</span>
+                            <span id="timer-label" class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-2">Active Timer</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 結束畫面 -->
+            <div id="finish-screen" class="hidden flex-grow flex flex-col items-center justify-center text-center">
+                <div class="text-6xl mb-6">🥇</div>
+                <h2 class="font-condensed text-5xl font-900 italic mb-8">WORKOUT COMPLETE</h2>
+                <div class="glass-card p-10 w-full mb-10">
+                    <p class="text-xs text-slate-500 font-bold uppercase mb-2">Final Duration</p>
+                    <p id="final-duration" class="text-6xl font-mono font-black text-[#adff2f]">15:00</p>
+                </div>
+                <button onclick="location.reload()" class="w-full py-5 rounded-3xl border border-slate-700 text-slate-500 font-bold uppercase tracking-widest">Restart</button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const workout = [
+            { id: 'A', name: '掌上壓', num: '20', unit: '下', type: 'reps', bg: '#1e293b', title: '#adff2f', btn: '#00ffff', steps: ['雙手略寬於肩，軀幹成一直線','胸部下降至接近地面後推起'] },
+            { id: 'B', name: '深蹲', num: '20', unit: '下', type: 'reps', bg: '#334155', title: '#00ffff', btn: '#ffff00', steps: ['重心落於腳跟，髖部向後坐','膝蓋與腳尖同向，背部挺直'] },
+            { id: 'C', name: '登山者', num: '30', unit: '秒', type: 'timer', duration: 30, bg: '#475569', title: '#ffff00', btn: '#ff00ff', steps: ['左右腳輪流快速提膝向胸部','核心收緊，臀部保持穩定高度'] },
+            { id: 'D', name: '弓步蹲', num: '15', unit: '下', type: 'reps', bg: '#334155', title: '#ff00ff', btn: '#adff2f', steps: ['大步向前跨出，重心垂直下沉','前後膝皆呈90度後蹬回'] }
+        ];
+
+        let state = {
+            round: 1, stepIdx: 0, total: 0, step: 0,
+            isRest: false, isPrep: false, muted: false
+        };
+
+        let clocks = { main: null, step: null };
+        const audio = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(f, d) {
+            if (state.muted) return;
+            try {
+                const o = audio.createOscillator(); const g = audio.createGain();
+                o.connect(g); g.connect(audio.destination);
+                o.frequency.value = f;
+                g.gain.setValueAtTime(0.1, audio.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + d);
+                o.start(); o.stop(audio.currentTime + d);
+            } catch(e) {}
+        }
+
+        function toggleSound() {
+            state.muted = !state.muted;
+            document.getElementById('sound-label').innerText = `音效：${state.muted ? '關閉' : '開啟'}`;
+            document.getElementById('sound-icon').style.color = state.muted ? '#475569' : '#34d399';
+            if (audio.state === 'suspended') audio.resume();
+        }
+
+        function startWorkout() {
+            if (audio.state === 'suspended') audio.resume();
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('training-screen').classList.remove('hidden');
+            
+            clocks.main = setInterval(() => {
+                state.total++;
+                document.getElementById('total-timer').innerText = format(state.total);
+            }, 1000);
+            
+            update();
+            playSound(880, 0.2);
+        }
+
+        function update() {
+            clearInterval(clocks.step);
+            const btn = document.getElementById('next-btn');
+            const ring = document.getElementById('timer-ring');
+            const exName = document.getElementById('ex-name');
+            const body = document.getElementById('body-bg');
+
+            if (state.isRest) {
+                renderRest();
+                return;
+            }
+
+            const data = workout[state.stepIdx];
+            body.style.backgroundColor = data.bg;
+            exName.innerText = data.name;
+            exName.style.color = data.title;
+            btn.style.backgroundColor = data.btn;
+            btn.style.boxShadow = `0 0 25px ${data.btn}55`;
+            ring.style.color = data.title;
+
+            document.getElementById('round-display').innerText = `ROUND ${state.round}/5`;
+            document.getElementById('step-id').innerText = `Analysis 0${state.stepIdx + 1}`;
+            document.getElementById('ex-num').innerText = data.num;
+            document.getElementById('ex-unit').innerText = data.unit;
+            document.getElementById('step-list').innerHTML = data.steps.map(s => `<p class="text-xs text-white/50">• ${s}</p>`).join('');
+
+            if (data.type === 'timer') {
+                startPrep(data.duration, data.title);
+            } else {
+                startReps();
+            }
+        }
+
+        function startPrep(finalD, color) {
+            state.isPrep = true;
+            let p = 3;
+            const timer = document.getElementById('step-timer');
+            const btnText = document.getElementById('btn-text');
+            const btn = document.getElementById('next-btn');
+
+            document.getElementById('timer-label').innerText = "準備開始";
+            timer.innerText = "03";
+            timer.classList.add('prep-mode');
+            btnText.innerText = "準備中...";
+            btn.disabled = true;
+            btn.style.opacity = "0.3";
+
+            setRing(3, 3);
+
+            clocks.step = setInterval(() => {
+                p--;
+                timer.innerText = `0${p}`;
+                playSound(440, 0.05);
+                if (p <= 0) {
+                    clearInterval(clocks.step);
+                    state.isPrep = false;
+                    timer.classList.remove('prep-mode');
+                    runActual(finalD);
+                    playSound(880, 0.2);
+                }
+            }, 1000);
+        }
+
+        function runActual(d) {
+            state.step = d;
+            document.getElementById('timer-label').innerText = "倒數中";
+            document.getElementById('btn-text').innerText = "進行中...";
+            setRing(d, d);
+            clocks.step = setInterval(() => {
+                state.step--;
+                setRing(state.step, d);
+                if (state.step <= 0) { clearInterval(clocks.step); nextStep(); }
+            }, 1000);
+        }
+
+        function startReps() {
+            state.isPrep = false;
+            state.step = 0;
+            const btn = document.getElementById('next-btn');
+            document.getElementById('timer-label').innerText = "持續時間";
+            document.getElementById('btn-text').innerText = "完成動作";
+            btn.disabled = false; btn.style.opacity = "1";
+            setRing(0, 0);
+            clocks.step = setInterval(() => {
+                state.step++;
+                document.getElementById('step-timer').innerText = state.step < 10 ? `0${state.step}` : state.step;
+            }, 1000);
+        }
+
+        function renderRest() {
+            const body = document.getElementById('body-bg');
+            const exName = document.getElementById('ex-name');
+            const btn = document.getElementById('next-btn');
+            const ring = document.getElementById('timer-ring');
+
+            body.style.backgroundColor = "#020617";
+            exName.innerText = "休息"; exName.style.color = "#ff6b00";
+            btn.style.backgroundColor = "#ff6b00";
+            btn.disabled = true; btn.style.opacity = "0.2";
+            btn.querySelector('span').innerText = "休息中";
+            ring.style.color = "#ff6b00";
+
+            document.getElementById('ex-num').innerText = "60";
+            document.getElementById('ex-unit').innerText = "秒";
+            document.getElementById('step-list').innerHTML = `<p class="text-center text-slate-500 py-4 italic text-xs">深呼吸。準備下一循環。</p>`;
+            
+            state.step = 60;
+            document.getElementById('timer-label').innerText = "恢復倒數";
+            setRing(60, 60);
+
+            clocks.step = setInterval(() => {
+                state.step--;
+                setRing(state.step, 60);
+                if (state.step <= 3 && state.step > 0) playSound(440, 0.05);
+                if (state.step <= 0) {
+                    clearInterval(clocks.step); state.isRest = false;
+                    state.round++; state.stepIdx = 0; update();
+                    playSound(880, 0.3);
+                }
+            }, 1000);
+        }
+
+        function nextStep() {
+            if (state.isPrep) return;
+            playSound(660, 0.1);
+            if (state.stepIdx === workout.length - 1) {
+                if (state.round === 5) finish();
+                else { state.isRest = true; update(); }
+            } else { state.stepIdx++; update(); }
+        }
+
+        function setRing(v, m) {
+            document.getElementById('step-timer').innerText = v < 10 ? `0${v}` : v;
+            const ring = document.getElementById('timer-ring');
+            const c = 289;
+            ring.style.strokeDashoffset = m > 0 ? (c - (v / m) * c) : 0;
+        }
+
+        function finish() {
+            clearInterval(clocks.main); clearInterval(clocks.step);
+            document.getElementById('training-screen').classList.add('hidden');
+            document.getElementById('finish-screen').classList.remove('hidden');
+            document.getElementById('final-duration').innerText = format(state.total);
+            playSound(1320, 0.5);
+        }
+
+        function format(s) {
+            const m = Math.floor(s/60); const sc = s%60;
+            return `${m.toString().padStart(2,'0')}:${sc.toString().padStart(2,'0')}`;
+        }
+    </script>
+</body>
+</html>
